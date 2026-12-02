@@ -1,0 +1,14 @@
+---
+- name: Configure and deploy devops VM
+  hosts: vm
+  become: true
+  pre_tasks:
+    - name: Require an explicitly selected image
+      ansible.builtin.assert:
+        that: app_tag | length > 0
+        fail_msg: Specify a published full commit SHA in app_tag.
+  roles:
+    - base
+    - ssh
+    - nginx
+    - app

@@ -102,3 +102,10 @@ jobs:
         run: |
           docker push "${IMAGE_NAME}:${GITHUB_SHA}"
           docker push "${IMAGE_NAME}:latest"
+      - name: Record published digest
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          sha_digest=$(docker buildx imagetools inspect "${IMAGE_NAME}:${GITHUB_SHA}" | awk '$1 == "Digest:" { print $2; exit }')
+          latest_digest=$(docker buildx imagetools inspect "${IMAGE_NAME}:latest" | awk '$1 == "Digest:" { print $2; exit }')
+          printf 'SHA digest: %s\nLatest digest: %s\n' "$sha_digest" "$latest_digest" | tee -a "$GITHUB_STEP_SUMMARY"
+          [[ "$sha_digest" == sha256:* && "$sha_digest" == "$latest_digest" ]]

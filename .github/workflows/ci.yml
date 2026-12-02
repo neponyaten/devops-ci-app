@@ -2,6 +2,7 @@ name: CI — verify and publish image
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -88,20 +89,31 @@ jobs:
           PY
           docker exec smoke id
       - name: Tag registry image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push'
         run: |
-          docker tag "devops-ci-app:${GITHUB_SHA}" "${IMAGE_NAME}:${GITHUB_SHA}"
-          docker tag "devops-ci-app:${GITHUB_SHA}" "${IMAGE_NAME}:latest"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version=${GITHUB_REF_NAME#v}
+            [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
+            docker tag "devops-ci-app:${GITHUB_SHA}" "${IMAGE_NAME}:${version}"
+            printf "VERSION_TAG=%s\n" "$version" >> "$GITHUB_ENV"
+          else
+            docker tag "devops-ci-app:${GITHUB_SHA}" "${IMAGE_NAME}:${GITHUB_SHA}"
+            docker tag "devops-ci-app:${GITHUB_SHA}" "${IMAGE_NAME}:latest"
+          fi
       - name: Log in to GHCR
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push'
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: printf '%s\n' "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
       - name: Push image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push'
         run: |
-          docker push "${IMAGE_NAME}:${GITHUB_SHA}"
-          docker push "${IMAGE_NAME}:latest"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            docker push "${IMAGE_NAME}:${VERSION_TAG}"
+          else
+            docker push "${IMAGE_NAME}:${GITHUB_SHA}"
+            docker push "${IMAGE_NAME}:latest"
+          fi
       - name: Record published digest
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |

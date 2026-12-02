@@ -1,0 +1,7 @@
+---
+app_image: ghcr.io/neponyaten/devops-ci-app
+# Подставляется после проверки опубликованного тега из практической работы № 10.
+app_tag: '5e344bbc8706d48e1d8cf46495e2aca529bbc216'
+app_container_name: devops-ci-app
+app_host_port: 5000
+app_internal_port: 5000
